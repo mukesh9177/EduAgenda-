@@ -77,6 +77,11 @@ router.post('/signup', [
     .trim()
     .isLength({ min: 2, max: 50 })
     .withMessage('Name must be between 2 and 50 characters'),
+  body('username')
+    .trim()
+    .isLength({ min: 3, max: 30 })
+    .matches(/^[a-zA-Z0-9_]+$/)
+    .withMessage('Username must be between 3 and 30 characters and can only contain letters, numbers, and underscores'),
   body('email')
     .isEmail()
     .normalizeEmail()
@@ -86,20 +91,30 @@ router.post('/signup', [
     .withMessage('Password must be at least 6 characters')
 ], validate, async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, username, email, password } = req.body;
 
-    // Check if user already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
+    // Check if user already exists with email
+    const existingUserByEmail = await User.findOne({ email });
+    if (existingUserByEmail) {
       return res.status(400).json({
         success: false,
         message: 'User already exists with this email'
       });
     }
 
+    // Check if username is already taken
+    const existingUserByUsername = await User.findOne({ username });
+    if (existingUserByUsername) {
+      return res.status(400).json({
+        success: false,
+        message: 'Username is already taken'
+      });
+    }
+
     // Create user with default values for required fields
     const user = await User.create({
       name,
+      username,
       email,
       password,
       phone: '0000000000', // Default phone number
@@ -130,19 +145,23 @@ router.post('/signup', [
 // @route   POST /api/auth/login
 // @access  Public
 router.post('/login', [
-  body('email')
-    .isEmail()
-    .normalizeEmail()
-    .withMessage('Please provide a valid email'),
+  body('emailOrUsername')
+    .notEmpty()
+    .withMessage('Email or username is required'),
   body('password')
     .notEmpty()
     .withMessage('Password is required')
 ], validate, async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { emailOrUsername, password } = req.body;
 
-    // Find user and include password for comparison
-    const user = await User.findOne({ email }).select('+password');
+    // Find user by email or username and include password for comparison
+    const user = await User.findOne({
+      $or: [
+        { email: emailOrUsername.toLowerCase() },
+        { username: emailOrUsername }
+      ]
+    }).select('+password');
     
     if (!user) {
       return res.status(401).json({

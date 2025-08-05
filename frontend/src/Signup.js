@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 function Signup() {
   const [formData, setFormData] = useState({
     name: '',
+    username: '',
     email: '',
     password: '',
     confirmPassword: ''
@@ -35,12 +36,26 @@ function Signup() {
       return;
     }
 
+    // Username validation
+    if (formData.username.length < 3) {
+      setError('Username must be at least 3 characters long');
+      setLoading(false);
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9_]+$/.test(formData.username)) {
+      setError('Username can only contain letters, numbers, and underscores');
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await fetch('/api/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: formData.name,
+          username: formData.username,
           email: formData.email,
           password: formData.password
         })
@@ -71,6 +86,18 @@ function Signup() {
             value={formData.name} 
             onChange={handleChange} 
             required 
+          />
+        </div>
+        <div>
+          <label htmlFor="username">Username:</label>
+          <input 
+            type="text" 
+            id="username" 
+            name="username"
+            value={formData.username} 
+            onChange={handleChange} 
+            required 
+            placeholder="Enter username (3-30 characters)"
           />
         </div>
         <div>

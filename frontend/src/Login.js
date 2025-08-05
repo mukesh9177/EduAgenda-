@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 
 function Login() {
-  const [email, setEmail] = useState('');
+  const [emailOrUsername, setEmailOrUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -14,7 +14,7 @@ function Login() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ emailOrUsername, password })
       });
       const data = await res.json();
       if (data.success && data.data.token) {
@@ -56,21 +56,21 @@ function Login() {
         
         <form onSubmit={handleSubmit}>
           <div>
-            <label htmlFor="email" style={{ 
+            <label htmlFor="emailOrUsername" style={{ 
               display: 'block', 
               marginBottom: '0.5rem', 
               fontWeight: '600',
               color: '#333'
             }}>
-              Email:
+              Email or Username:
             </label>
             <input 
-              type="email" 
-              id="email" 
-              value={email} 
-              onChange={e => setEmail(e.target.value)} 
+              type="text" 
+              id="emailOrUsername" 
+              value={emailOrUsername} 
+              onChange={e => setEmailOrUsername(e.target.value)} 
               required 
-              placeholder="Enter your email"
+              placeholder="Enter your email or username"
             />
           </div>
           

@@ -518,7 +518,7 @@
     <div class="auth-box" id="login-box">
       <h2>Login</h2>
       <form id="login-form">
-        <input type="text" id="login-email" placeholder="Email or Phone" required>
+        <input type="text" id="login-email-or-username" placeholder="Email or Username" required>
         <input type="password" id="login-password" placeholder="Password" required>
         <input type="submit" value="Login" class="login-btn">
       </form>
@@ -529,8 +529,7 @@
       <h2>Sign Up</h2>
       <form id="signup-form">
         <input type="text" id="signup-name" placeholder="Full Name" required>
-        <input type="tel" id="signup-phone" placeholder="Phone Number" required>
-        <input type="date" id="signup-dob" placeholder="Date of Birth" required>
+        <input type="text" id="signup-username" placeholder="Username (3-30 characters)" required>
         <input type="email" id="signup-email" placeholder="Email" required>
         <input type="password" id="signup-password" placeholder="Password" required>
         <input type="submit" value="Sign Up" class="signup-btn">
@@ -798,17 +797,35 @@
     signupForm.addEventListener('submit', function(e) {
       e.preventDefault();
       const name = document.getElementById('signup-name').value.trim();
-      const phone = document.getElementById('signup-phone').value.trim();
-      const dob = document.getElementById('signup-dob').value;
+      const username = document.getElementById('signup-username').value.trim();
       const email = document.getElementById('signup-email').value.trim();
       const password = document.getElementById('signup-password').value;
-      if (!name || !phone || !dob || !email || !password) return;
-      let users = getUsers();
-      if (users[email]) {
-        signupError.textContent = 'User already exists. Please login.';
+      if (!name || !username || !email || !password) return;
+      
+      // Username validation
+      if (username.length < 3) {
+        signupError.textContent = 'Username must be at least 3 characters long.';
         return;
       }
-      users[email] = { name, phone, dob, email, password };
+      if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+        signupError.textContent = 'Username can only contain letters, numbers, and underscores.';
+        return;
+      }
+      
+      let users = getUsers();
+      if (users[email]) {
+        signupError.textContent = 'User already exists with this email. Please login.';
+        return;
+      }
+      
+      // Check if username is already taken
+      const existingUser = Object.values(users).find(user => user.username === username);
+      if (existingUser) {
+        signupError.textContent = 'Username is already taken. Please choose another.';
+        return;
+      }
+      
+      users[email] = { name, username, email, password };
       setUsers(users);
       setCurrentUser(email);
       showDashboard();
@@ -816,15 +833,35 @@
 
     loginForm.addEventListener('submit', function(e) {
       e.preventDefault();
-      const email = document.getElementById('login-email').value.trim();
+      const emailOrUsername = document.getElementById('login-email-or-username').value.trim();
       const password = document.getElementById('login-password').value;
-      if (!email || !password) return;
+      if (!emailOrUsername || !password) return;
       let users = getUsers();
-      if (!users[email] || users[email].password !== password) {
+      
+      // Find user by email or username
+      let user = null;
+      let userEmail = null;
+      
+      // First try to find by email
+      if (users[emailOrUsername]) {
+        user = users[emailOrUsername];
+        userEmail = emailOrUsername;
+      } else {
+        // If not found by email, try to find by username
+        for (const [email, userData] of Object.entries(users)) {
+          if (userData.username === emailOrUsername) {
+            user = userData;
+            userEmail = email;
+            break;
+          }
+        }
+      }
+      
+      if (!user || user.password !== password) {
         loginError.textContent = 'Invalid credentials.';
         return;
       }
-      setCurrentUser(email);
+      setCurrentUser(userEmail);
       showDashboard();
     });
 
@@ -850,11 +887,10 @@
         loginError.textContent = '';
         signupError.textContent = '';
         // Clear login and signup form fields
-        document.getElementById('login-email').value = '';
+        document.getElementById('login-email-or-username').value = '';
         document.getElementById('login-password').value = '';
         document.getElementById('signup-name').value = '';
-        document.getElementById('signup-phone').value = '';
-        document.getElementById('signup-dob').value = '';
+        document.getElementById('signup-username').value = '';
         document.getElementById('signup-email').value = '';
         document.getElementById('signup-password').value = '';
       };
